@@ -17,6 +17,20 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        // Local builds of maplibre-compose on mln-rs, and of the maplibre-native-ffi it uses, from
+        // -Pmaplibre.compose.repository and -Pmaplibre.nativeFfi.repository.
+        providers.gradleProperty("maplibre.compose.repository").orNull?.let { repository ->
+            exclusiveContent {
+                forRepository { maven(repository) }
+                filter { includeGroup("org.maplibre.compose") }
+            }
+        }
+        providers.gradleProperty("maplibre.nativeFfi.repository").orNull?.let { repository ->
+            exclusiveContent {
+                forRepository { maven(repository) }
+                filter { includeGroup("org.maplibre.nativeffi") }
+            }
+        }
         google {
             mavenContent {
                 includeGroupAndSubgroups("androidx")

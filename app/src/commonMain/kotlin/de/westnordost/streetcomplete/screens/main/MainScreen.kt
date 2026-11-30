@@ -91,6 +91,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.maplibre.compose.interaction.ClickEvent
 import org.maplibre.compose.interaction.ClickResult
+import org.maplibre.compose.location.HeadingEvent
 import org.maplibre.compose.location.HeadingRequest
 import org.maplibre.compose.location.LocationEvent
 import org.maplibre.compose.location.LocationMeasurement
@@ -263,7 +264,7 @@ fun MainScreen(
         mapState.positionAtCenter(sheetPadding)
 
     fun getMetersPerDp(): Double =
-        mapState.metersPerDpAtLatitude(mapState.cameraPosition.center.latitude) ?: 0.0
+        mapState.viewport?.metersPerDpAtLatitude(mapState.cameraPosition.center.latitude) ?: 0.0
 
     fun ClickEvent.toMapClick(): MapClick? =
         position?.let { MapClick(it.toLatLon(), screenOffset, clickAreaSizeInMeters = getMetersPerDp() * 20) }
@@ -411,8 +412,10 @@ fun MainScreen(
 
     LaunchedEffect(headingProvider) {
         val request = HeadingRequest { minimumInterval = 33.milliseconds }
-        headingProvider.updates(request).collect { headingMeasurement ->
-            heading = (headingMeasurement.bearing - Bearing.North).inDegrees.toFloat()
+        headingProvider.updates(request).collect { event ->
+            if (event is HeadingEvent.Update) {
+                heading = (event.measurement.bearing - Bearing.North).inDegrees.toFloat()
+            }
         }
     }
 

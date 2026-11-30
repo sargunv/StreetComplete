@@ -21,7 +21,6 @@ val hostArch = when (System.getProperty("os.arch")) {
 }
 val mapRuntime = when ("$hostOs-$hostArch") {
     "macos-arm64" -> libs.maplibre.runtime.macosArm64
-    "macos-x64" -> libs.maplibre.runtime.macosX64
     "windows-arm64" -> libs.maplibre.runtime.windowsArm64
     "windows-x64" -> libs.maplibre.runtime.windowsX64
     "linux-arm64" -> libs.maplibre.runtime.linuxArm64
