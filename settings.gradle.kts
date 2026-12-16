@@ -9,6 +9,11 @@ pluginManagement {
                 includeGroupAndSubgroups("com.google")
             }
         }
+        // TODO: remove after the next maplibre-compose release. Validates a local build of
+        // maplibre-compose main, published with `./gradlew publishToMavenLocal`
+        mavenLocal {
+            mavenContent { includeGroupAndSubgroups("org.maplibre.compose") }
+        }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -23,6 +28,11 @@ dependencyResolutionManagement {
                 includeGroupAndSubgroups("com.android")
                 includeGroupAndSubgroups("com.google")
             }
+        }
+        // TODO: remove after the next maplibre-compose release. Validates a local build of
+        // maplibre-compose main, published with `./gradlew publishToMavenLocal`
+        mavenLocal {
+            mavenContent { includeGroupAndSubgroups("org.maplibre.compose") }
         }
         mavenCentral()
     }
