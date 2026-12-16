@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.TransformOrigin
 import de.westnordost.streetcomplete.data.osm.geometry.ElementGeometry
 import de.westnordost.streetcomplete.data.osm.mapdata.LatLon
 import de.westnordost.streetcomplete.ui.util.rememberSerializable
@@ -53,6 +52,9 @@ class MainMapCameraState internal constructor(
         private set
 
     private var zoomedYet by zoomedYet
+
+    /** Whether the camera has moved to the object of the open sheet */
+    val hasFocusedSheet: Boolean get() = (mode as? CameraMode.Sheet)?.previous != null
 
     suspend fun zoomBy(amount: Double) {
         map.animateCamera(CameraUpdate(zoom = map.cameraPosition.zoom + amount), SnapAnimation)
@@ -125,8 +127,6 @@ class MainMapCameraState internal constructor(
                 zoom = zoom,
                 bearing = if (isNavigationMode) bearing else null,
                 pitch = if (isNavigationMode) 60.0 else null,
-                // browsing has no sheet padding
-                focus = TransformOrigin.Center,
             ),
             animation = LocateAnimation
         )
@@ -147,20 +147,18 @@ class MainMapCameraState internal constructor(
         if (mode !is CameraMode.Sheet) mode = CameraMode.Sheet()
     }
 
-    /** Zoom to the given [geometry] of the object shown in the open sheet. */
-    suspend fun focus(geometry: ElementGeometry, padding: DpPadding) {
+    /** Zoom to the given [geometry] of the object shown in the open sheet, keeping it clear of the
+     *  [margin] in addition to the map's viewport insets. */
+    suspend fun focus(geometry: ElementGeometry, margin: DpPadding = DpPadding.Zero) {
         rememberPositionBeforeSheet()
-        map.animateTo(geometry, padding)
+        map.animateTo(geometry, margin)
     }
 
     /** Move to the given [position] of the object shown in the open sheet. */
-    suspend fun focus(position: LatLon, padding: DpPadding) {
+    suspend fun focus(position: LatLon) {
         rememberPositionBeforeSheet()
         map.animateCamera(
-            update = CameraUpdate(
-                center = position.toPosition(),
-                focus = map.viewport?.focusAtCenter(padding) ?: TransformOrigin.Center,
-            ),
+            update = CameraUpdate(center = position.toPosition()),
             animation = SnapAnimation
         )
     }
@@ -189,7 +187,6 @@ class MainMapCameraState internal constructor(
                 update = CameraUpdate(
                     center = sheet.previous.center,
                     zoom = sheet.previous.zoom,
-                    focus = TransformOrigin.Center,
                 ),
                 animation = zoomAnimation(map.cameraPosition.zoom - sheet.previous.zoom),
             )

@@ -1,6 +1,5 @@
 package de.westnordost.streetcomplete.screens.main.map
 
-import androidx.compose.ui.graphics.TransformOrigin
 import de.westnordost.streetcomplete.data.osm.geometry.ElementGeometry
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraFit
@@ -11,13 +10,13 @@ import kotlin.math.abs
 import kotlin.math.min
 import kotlin.time.Duration.Companion.milliseconds
 
-/** Zoom to the given [geometry]. */
-suspend fun MapState.animateTo(geometry: ElementGeometry, padding: DpPadding) {
+/** Zoom to the given [geometry], keeping it clear of the [margin] in addition to the map's viewport
+ *  insets. */
+suspend fun MapState.animateTo(geometry: ElementGeometry, margin: DpPadding = DpPadding.Zero) {
     val camera = cameraPosition
-    val focus = viewport?.focusAtCenter(padding) ?: TransformOrigin.Center
     val fitted = cameraForGeometry(
         geometry.toGeometry(),
-        CameraFit(bearing = camera.bearing, pitch = camera.pitch, focus = focus, margin = padding),
+        CameraFit(bearing = camera.bearing, pitch = camera.pitch, margin = margin),
     ) ?: return
     // zoom in a bit less than fully to keep a margin around the element, and not too far for points
     val targetZoom = min(fitted.zoom - 0.5, 19.0)
@@ -27,7 +26,6 @@ suspend fun MapState.animateTo(geometry: ElementGeometry, padding: DpPadding) {
             center = fitted.center,
             // only zoom if the difference is big enough
             zoom = if (zoomDiff > 0.5) targetZoom else null,
-            focus = focus,
         ),
         // more animation duration for longer zooms
         animation = CameraAnimation.Ease {

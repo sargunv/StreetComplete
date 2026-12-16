@@ -3,6 +3,9 @@ package de.westnordost.streetcomplete.screens.main
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -70,7 +73,9 @@ import de.westnordost.streetcomplete.screens.main.map.getTrackBearing
 import de.westnordost.streetcomplete.screens.main.map.offsetInWindow
 import de.westnordost.streetcomplete.screens.main.map.positionAtCenter
 import de.westnordost.streetcomplete.screens.main.map.rememberMainMapCameraState
+import de.westnordost.streetcomplete.screens.main.map.times
 import de.westnordost.streetcomplete.screens.main.map.toDpPadding
+import de.westnordost.streetcomplete.screens.main.map.toPaddingValues
 import de.westnordost.streetcomplete.screens.main.map.toStreetCompleteBoundingBox
 import de.westnordost.streetcomplete.screens.main.messages.MessageDialog
 import de.westnordost.streetcomplete.screens.main.urlconfig.ApplyUrlConfigDialog
@@ -255,6 +260,17 @@ fun MainScreen(
         WindowInsets.safeDrawing.asPaddingValues()
     ).toDpPadding(layoutDirection)
 
+    // Once the camera has moved to the object of the open form, the map's viewport insets follow
+    // the form sliding in and out, so that the camera centers the object in the part of the map
+    // left visible. The edit history sidebar doesn't cover the map center, so it is left out.
+    val isSheetCoveringMap =
+        cameraState.hasFocusedSheet && sheetSelection !is MainSheetSelection.EditHistory
+    // the same spring as the form's slideInVertically
+    val mapInsetsFraction by animateFloatAsState(
+        targetValue = if (isSheetCoveringMap) 1f else 0f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+    )
+
     //endregion
 
     //region actions
@@ -264,6 +280,12 @@ fun MainScreen(
 
     fun getCrosshairPosition(): LatLon? =
         mapState.viewport?.positionAtCenter(sheetPadding)?.toLatLon()
+
+    /** The part of the viewport insets for the form that has yet to come in, which the camera must
+     *  keep clear of as well when it moves to the form's object now */
+    fun getPendingMapInsets(): DpPadding =
+        if (sheet.selection is MainSheetSelection.EditHistory) DpPadding.Zero
+        else sheetPadding * (1f - mapInsetsFraction)
 
     fun getMetersPerDp(): Double =
         mapState.viewport?.metersPerDpAtCenter() ?: 0.0
@@ -279,13 +301,13 @@ fun MainScreen(
 
     fun jumpToEdit() {
         scope.launch {
-            sheet.shownEdit?.geometry?.let { cameraState.focus(it, DpPadding.Zero) }
+            sheet.shownEdit?.geometry?.let { cameraState.focus(it) }
         }
     }
 
     fun jumpToBottomSheetFocus() {
         scope.launch {
-            shownBottomSheet?.geometry?.let { cameraState.focus(it, sheetPadding) }
+            shownBottomSheet?.geometry?.let { cameraState.focus(it, getPendingMapInsets()) }
         }
     }
 
@@ -455,7 +477,7 @@ fun MainScreen(
         }
     }
 
-    CameraInspectionEffect(cameraState, sheet, location?.position, tracks, sheetPadding)
+    CameraInspectionEffect(cameraState, sheet, location?.position, tracks, ::getPendingMapInsets)
 
     LaunchedEffect(selectedOverlay) {
         val selection = sheet.selection as? MainSheetSelection.Overlay
@@ -494,6 +516,7 @@ fun MainScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .onGloballyPositioned { mapPositionInWindow = it.positionInWindow() },
+            viewportInsets = (sheetPadding * mapInsetsFraction).toPaddingValues(),
             onPan = { cameraState.onPan(location != null) },
             onRotate = { cameraState.onRotate(location != null) },
             onMapClick = { event ->
