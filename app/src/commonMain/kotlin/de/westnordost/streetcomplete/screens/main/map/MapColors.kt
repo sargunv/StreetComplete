@@ -33,6 +33,9 @@ data class MapColors(
     val privateOverlay: Color,
     val hillshadeLight: Color,
     val hillshadeShadow: Color,
+    val sky: Color,
+    val horizon: Color,
+    val fog: Color,
 ) {
     companion object
 }
@@ -66,6 +69,9 @@ private val mapColorsLight = MapColors(
     privateOverlay = Color(0xfff3dacd),
     hillshadeLight = Color.hsl(220f, 1f, 0.95f),
     hillshadeShadow = Color.hsl(18f, 1f, 0.4f),
+    sky = Color(0xff7ec0f8),
+    horizon = Color(0xffeaf2fa),
+    fog = Color(0xfff3eacc),
 )
 
 val MapColors.Companion.Night get() = mapColorsNight
@@ -97,4 +103,7 @@ private val mapColorsNight = MapColors(
     privateOverlay = Color(0xff3d364e),
     hillshadeLight = Color.hsl(240f, 0.3f, 0.5f),
     hillshadeShadow = Color.hsl(240f, 0.8f, 0.0f),
+    sky = Color(0xff08091a),
+    horizon = Color(0xff232544),
+    fog = Color(0xff2e2e48),
 )

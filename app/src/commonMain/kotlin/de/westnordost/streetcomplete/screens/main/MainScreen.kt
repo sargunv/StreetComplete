@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,10 +64,14 @@ import de.westnordost.streetcomplete.screens.main.errors.LastDownloadErrorEffect
 import de.westnordost.streetcomplete.screens.main.errors.LastUploadErrorEffect
 import de.westnordost.streetcomplete.screens.main.map.BASE_STYLE
 import de.westnordost.streetcomplete.screens.main.map.CameraInspectionEffect
+import de.westnordost.streetcomplete.screens.main.map.Light
 import de.westnordost.streetcomplete.screens.main.map.MainMap
 import de.westnordost.streetcomplete.screens.main.map.MainMapContent
 import de.westnordost.streetcomplete.screens.main.map.MainMapTrackState
 import de.westnordost.streetcomplete.screens.main.map.MainMapViewModel
+import de.westnordost.streetcomplete.screens.main.map.MapColors
+import de.westnordost.streetcomplete.screens.main.map.MapTiles
+import de.westnordost.streetcomplete.screens.main.map.Night
 import de.westnordost.streetcomplete.screens.main.map.PinsMode
 import de.westnordost.streetcomplete.screens.main.map.getTrackBearing
 import de.westnordost.streetcomplete.screens.main.map.offsetInWindow
@@ -107,9 +112,14 @@ import org.maplibre.compose.location.rememberSystemSettingsLauncher
 import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.overlay.GeographicLayout
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.source.RasterDemEncoding
+import org.maplibre.compose.source.RasterDemTileSource
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.Projection
+import org.maplibre.compose.style.Sky
 import org.maplibre.compose.style.StyleOptions
+import org.maplibre.compose.style.Terrain
 import org.maplibre.spatialk.units.Bearing
 import org.maplibre.spatialk.units.extensions.inDegrees
 import kotlin.time.Duration.Companion.milliseconds
@@ -225,12 +235,37 @@ fun MainScreen(
         selectedOverlay != null
         && (sheetSelection is MainSheetSelection.Overlay || sheetSelection == null)
 
+    val mapColors = if (MaterialTheme.colors.isLight) MapColors.Light else MapColors.Night
+    val terrainSource = remember {
+        RasterDemTileSource(
+            id = "terrain-dem",
+            tiles = listOf(MapTiles.TERRAIN_URL_TEMPLATE),
+            tileSize = 256,
+            encoding = RasterDemEncoding.Terrarium,
+        ) {
+            maxZoom = MapTiles.TERRAIN_MAX_ZOOM
+        }
+    }
+    val styleOptions = remember(mapColors, terrainSource) {
+        StyleOptions {
+            projection = Projection(ProjectionType.Globe)
+            terrain = Terrain(terrainSource) {
+                exaggeration = 1.25f
+            }
+            sky = Sky {
+                skyColor = const(mapColors.sky)
+                horizonColor = const(mapColors.horizon)
+                fogColor = const(mapColors.fog)
+                // default atmosphere blend is too strong on globe
+                atmosphereBlend = const(0f)
+            }
+        }
+    }
+
     val mapState = rememberMapState(
         runtime = runtime,
         baseStyle = BaseStyle.Json(BASE_STYLE),
-        styleOptions = StyleOptions {
-            projection = Projection(ProjectionType.Globe)
-        },
+        styleOptions = styleOptions,
         initialCameraPosition = initialCamera
     ) {
         MainMapContent(
@@ -247,6 +282,7 @@ fun MainScreen(
             showOverlay = showOverlay,
             downloadedTiles = downloadedTiles,
             pinsMode = pinsMode,
+            terrainSource = terrainSource,
             consumeClick = !sheet.isOpen,
             onClickQuest = { pendingSheetSelection = MainSheetSelection.Quest(it) },
             onClickEdit = { pendingSheetSelection = MainSheetSelection.EditHistory(it) },

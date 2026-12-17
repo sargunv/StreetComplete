@@ -44,6 +44,7 @@ import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.location.LocationMeasurement
 import org.maplibre.compose.map.LocalMapState
 import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.RasterDemTileSource
 import org.maplibre.compose.source.rememberGeoJsonSource
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.FeatureCollection
@@ -75,6 +76,7 @@ internal fun MainMapContent(
     showOverlay: Boolean,
     downloadedTiles: Collection<TilePos>,
     pinsMode: PinsMode,
+    terrainSource: RasterDemTileSource? = null,
     /** whether clicking pins and overlay elements consumes the click event */
     consumeClick: Boolean,
     onClickQuest: (QuestKey) -> Unit,
@@ -136,6 +138,7 @@ internal fun MainMapContent(
     MapStyle(
         colors = colors,
         languages = languages,
+        terrainSource = terrainSource,
         hiddenLabels = hiddenLabels,
         belowRoadsContent = {
             // left-and-right lines should be rendered behind the actual road
