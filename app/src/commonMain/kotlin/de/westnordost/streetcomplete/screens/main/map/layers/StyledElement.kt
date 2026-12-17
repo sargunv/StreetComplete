@@ -44,7 +44,7 @@ fun StyledElement.toGeoJsonFeatures(): List<Feature<Geometry, JsonObject>> {
             if (style.color.alpha != 0f) {
                 p["color"] = JsonPrimitive(style.color.toRgbaString())
                 p["outline-color"] = JsonPrimitive(style.outline?.toRgbaString() ?: style.color.darkened().toRgbaString())
-                p["opacity"] = JsonPrimitive(0.8f)
+                p["opacity"] = JsonPrimitive(1f)
             } else {
                 p["opacity"] = JsonPrimitive(0f)
             }

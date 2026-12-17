@@ -25,6 +25,7 @@ import de.westnordost.streetcomplete.screens.main.map.layers.GeometryMarkersLaye
 import de.westnordost.streetcomplete.screens.main.map.layers.Pin
 import de.westnordost.streetcomplete.screens.main.map.layers.PinsLayers
 import de.westnordost.streetcomplete.screens.main.map.layers.SelectedPinsLayer
+import de.westnordost.streetcomplete.screens.main.map.layers.StyleableOverlayFillLayers
 import de.westnordost.streetcomplete.screens.main.map.layers.StyleableOverlayLabelLayer
 import de.westnordost.streetcomplete.screens.main.map.layers.StyleableOverlayLayers
 import de.westnordost.streetcomplete.screens.main.map.layers.StyleableOverlaySideLayer
@@ -118,7 +119,8 @@ internal fun MainMapContent(
     val selectedOverlayElement = shownBottomSheet as? ShownBottomSheet.Overlay
 
     val languages = LocaleList.current.localeList.map { it.language }.distinct()
-    val colors = if (MaterialTheme.colors.isLight) MapColors.Light else MapColors.Night
+    val isLight = MaterialTheme.colors.isLight
+    val colors = if (isLight) MapColors.Light else MapColors.Night
 
     val mapImages = rememberMapImages(mapState)
     val overlayIcons = remember(styledElements) {
@@ -138,11 +140,17 @@ internal fun MainMapContent(
         languages = languages,
         hiddenLabels = hiddenLabels,
         belowRoadsContent = {
-            // left-and-right lines should be rendered behind the actual road
+            // polygon fills and left-and-right lines should be rendered behind the actual road
             if (showOverlay) {
+                StyleableOverlayFillLayers(
+                    source = overlaySource,
+                    isLight = isLight,
+                    onClickElement = onClickElementProperties,
+                )
                 StyleableOverlaySideLayer(
                     source = overlaySource,
-                    isBridge = false
+                    isBridge = false,
+                    isLight = isLight,
                 )
             }
         },
@@ -151,16 +159,18 @@ internal fun MainMapContent(
             if (showOverlay) {
                 StyleableOverlaySideLayer(
                     source = overlaySource,
-                    isBridge = true
+                    isBridge = true,
+                    isLight = isLight,
                 )
             }
         },
         belowLabelsContent = {
             // labels should be on top of other layers
-            DownloadedAreaLayer(downloadedTiles)
+            DownloadedAreaLayer(downloadedTiles, isLight = isLight)
             if (showOverlay) {
                 StyleableOverlayLayers(
                     source = overlaySource,
+                    isLight = isLight,
                     onClickElement = onClickElementProperties
                 )
             }

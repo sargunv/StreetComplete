@@ -34,6 +34,7 @@ import org.maplibre.compose.expression.dsl.plus
 import org.maplibre.compose.expression.dsl.step
 import org.maplibre.compose.expression.dsl.textOffset
 import org.maplibre.compose.expression.dsl.zoom
+import org.maplibre.compose.expression.value.LayerBlend
 import org.maplibre.compose.expression.value.LineCap
 import org.maplibre.compose.expression.value.LineJoin
 import org.maplibre.compose.expression.value.SymbolAnchor
@@ -97,40 +98,58 @@ fun StyleableOverlayLabelLayer(
     }
 }
 
+/** Display styled polygon map data below roads so roads keep their pure white base before
+ *  [StyleableOverlayLayers] multiplies overlay lines onto them. */
+@MaplibreComposable @Composable
+fun StyleableOverlayFillLayers(
+    source: VectorSource,
+    isLight: Boolean,
+    onClickElement: (properties: JsonObject) -> ClickResult,
+) {
+    val opacity = feature["opacity"].convertToNumber()
+    val color = feature["color"].convertToColor()
+    val outlineColor = feature["outline-color"].convertToColor()
+    val casingWidth = const(0.5f).meters
+    val blend = const(if (isLight) LayerBlend.Multiply else LayerBlend.HardLight)
+
+    FillLayer(id = "overlay-fills", source = source) {
+        minZoom = MIN_ZOOM
+        filter = feature.isArea()
+        this.opacity = opacity
+        layerBlend = blend
+        this.color = color
+        interactions { onClick(secondTapGestures = true) { onClickFeature(it, onClickElement) } }
+    }
+    LineLayer(id = "overlay-fills-outline", source = source) {
+        minZoom = MIN_ZOOM
+        filter = feature.isArea()
+        this.opacity = opacity
+        layerBlend = blend
+        this.color = outlineColor
+        this.width = casingWidth
+        cap = const(LineCap.Round)
+        join = const(LineJoin.Round)
+    }
+}
+
 /** Display styled map data */
 @MaplibreComposable @Composable
 fun StyleableOverlayLayers(
     source: VectorSource,
+    isLight: Boolean,
     onClickElement: (properties: JsonObject) -> ClickResult,
 ) {
     val dashed = feature["dashed"].convertToBoolean()
     val opacity = feature["opacity"].convertToNumber()
     val color = feature["color"].convertToColor()
-    val outlineColor = feature["outline-color"].convertToColor()
     val width = feature["width"].asNumber().meters
-    val casingWidth = const(0.5f).meters
+    val blend = const(if (isLight) LayerBlend.Multiply else LayerBlend.HardLight)
 
-    LineLayer(id = "overlay-lines-casing", source = source) {
-        minZoom = MIN_ZOOM
-        filter = all(feature.isLines(), !feature.has("offset"), !dashed)
-        this.opacity = opacity
-        this.color = outlineColor
-        this.width = casingWidth
-        gapWidth = width
-        cap = const(LineCap.Round)
-        join = const(LineJoin.Round)
-    }
-    FillLayer(id = "overlay-fills", source = source) {
-        minZoom = MIN_ZOOM
-        filter = feature.isArea()
-        this.opacity = opacity
-        this.color = color
-        interactions { onClick(secondTapGestures = true) { onClickFeature(it, onClickElement) } }
-    }
     LineLayer(id = "overlay-lines", source = source) {
         minZoom = MIN_ZOOM
         filter = all(feature.isLines(), !feature.has("offset"), !dashed)
         this.opacity = opacity
+        layerBlend = blend
         this.color = color
         this.width = width
         cap = const(LineCap.Round)
@@ -147,21 +166,13 @@ fun StyleableOverlayLayers(
         minZoom = MIN_ZOOM
         filter = all(feature.isLines(), !feature.has("offset"), dashed)
         this.opacity = opacity
+        layerBlend = blend
         this.color = color
         this.width = width
         dasharray = const(listOf(1.5f, 1f))
         cap = const(LineCap.Butt) // because of dashed
         join = const(LineJoin.Round)
         interactions { onClick(secondTapGestures = true) { onClickFeature(it, onClickElement) } }
-    }
-    LineLayer(id = "overlay-fills-outline", source = source) {
-        minZoom = MIN_ZOOM
-        filter = feature.isArea()
-        this.opacity = opacity
-        this.color = outlineColor
-        this.width = casingWidth
-        cap = const(LineCap.Round)
-        join = const(LineJoin.Round)
     }
     FillExtrusionLayer(id = "overlay-heights", source = source) {
         minZoom = MIN_ZOOM
@@ -176,7 +187,7 @@ fun StyleableOverlayLayers(
 
 /** Display styled left-right-of-line map data */
 @MaplibreComposable @Composable
-fun StyleableOverlaySideLayer(source: VectorSource, isBridge: Boolean) {
+fun StyleableOverlaySideLayer(source: VectorSource, isBridge: Boolean, isLight: Boolean) {
     val bridge = feature["bridge"].convertToBoolean()
     val dashed = feature["dashed"].convertToBoolean()
     val opacity = feature["opacity"].convertToNumber()
@@ -185,6 +196,7 @@ fun StyleableOverlaySideLayer(source: VectorSource, isBridge: Boolean) {
     val offset = feature["offset"].asNumber().meters
     val bridgeString = if (isBridge) "-bridge" else ""
     val bridgeMatch = if (isBridge) bridge else !bridge
+    val blend = const(if (isLight) LayerBlend.Multiply else LayerBlend.HardLight)
 
     LineLayer(id = "overlay-lines-side" + bridgeString, source = source) {
         minZoom = MIN_ZOOM
@@ -192,6 +204,7 @@ fun StyleableOverlaySideLayer(source: VectorSource, isBridge: Boolean) {
         this.color = color
         this.width = width
         this.opacity = opacity
+        layerBlend = blend
         this.offset = offset
         cap = const(LineCap.Round)
         join = const(LineJoin.Round)
@@ -202,6 +215,7 @@ fun StyleableOverlaySideLayer(source: VectorSource, isBridge: Boolean) {
         this.color = color
         this.width = width
         this.opacity = opacity
+        layerBlend = blend
         this.offset = offset
         dasharray = const(listOf(1.5f, 1f))
         cap = const(LineCap.Butt) // because of dashed

@@ -15,6 +15,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.image
+import org.maplibre.compose.expression.value.LayerBlend
 import org.maplibre.compose.layer.FillLayer
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.rememberGeoJsonSource
@@ -23,7 +24,7 @@ import org.maplibre.spatialk.geojson.Polygon
 /** Displays which areas have (not) been downloaded. Adds a hatching to the whole world except the
  *  downloaded areas. */
 @Composable @MaplibreComposable
-fun DownloadedAreaLayer(tiles: Collection<TilePos>) {
+fun DownloadedAreaLayer(tiles: Collection<TilePos>, isLight: Boolean) {
     val polygon by produceState<Polygon>(WORLD_POLYGON, tiles) {
         value = withContext(Dispatchers.Default) { tiles.toHolesInWorldPolygon() }
     }
@@ -31,7 +32,8 @@ fun DownloadedAreaLayer(tiles: Collection<TilePos>) {
 
     val hatching = painterResource(Res.drawable.downloaded_area_hatching)
     FillLayer(id = "downloaded-area", source = source) {
-        opacity = const(0.6f)
+        opacity = const(if (isLight) 0.45f else 0.25f)
+        layerBlend = const(if (isLight) LayerBlend.Multiply else LayerBlend.Screen)
         pattern = image(hatching)
     }
 }
