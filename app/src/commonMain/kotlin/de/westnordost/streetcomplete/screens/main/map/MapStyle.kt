@@ -24,6 +24,7 @@ import org.maplibre.compose.expression.dsl.feature
 import org.maplibre.compose.expression.dsl.image
 import org.maplibre.compose.expression.dsl.not
 import org.maplibre.compose.expression.value.BooleanValue
+import org.maplibre.compose.expression.value.HillshadeMethod
 import org.maplibre.compose.expression.value.IconRotationAlignment
 import org.maplibre.compose.expression.value.LineCap
 import org.maplibre.compose.expression.value.LineJoin
@@ -31,8 +32,10 @@ import org.maplibre.compose.expression.value.SymbolPlacement
 import org.maplibre.compose.layer.BackgroundLayer
 import org.maplibre.compose.layer.CircleLayer
 import org.maplibre.compose.layer.FillLayer
+import org.maplibre.compose.layer.HillshadeLayer
 import org.maplibre.compose.layer.LineLayer
 import org.maplibre.compose.layer.SymbolLayer
+import org.maplibre.compose.source.RasterDemTileSource
 import org.maplibre.compose.source.VectorSource
 import org.maplibre.compose.source.rememberVectorTileSource
 import kotlin.math.max
@@ -54,6 +57,7 @@ enum class MapLabel { COUNTRIES, LOCALITIES, HOUSE_NUMBERS, ROADS, RIVERS, STREA
 fun MapStyle(
     colors: MapColors,
     languages: List<String>,
+    terrainSource: RasterDemTileSource? = null,
     hiddenLabels: Set<MapLabel> = emptySet(),
     belowRoadsContent: @Composable @MaplibreComposable () -> Unit = {},
     belowRoadsOnBridgeContent: @Composable @MaplibreComposable () -> Unit = {},
@@ -142,7 +146,11 @@ fun MapStyle(
     val roads = listOf(pedestrian, serviceRoads, minorRoads, majorRoads, motorways, motorwayLinks)
 
     LandLayers(source, colors)
-    HillshadeLayers(source, colors)
+    if (terrainSource != null) {
+        DemHillshadeLayer(terrainSource, colors)
+    } else {
+        HillshadeLayers(source, colors)
+    }
     WaterLayers(source, colors, Structure.None)
     AerowaysLayer(source, colors)
     BuildingLayers(source, colors)
@@ -208,6 +216,17 @@ private fun LandLayers(source: VectorSource, colors: MapColors) {
         color = const(colors.earth)
         width = byZoom(16 to 1.dp, 24 to 128.dp)
         offset = byZoom(16 to 0.5.dp, 24 to 64.dp)
+    }
+}
+
+@Composable @MaplibreComposable
+private fun DemHillshadeLayer(source: RasterDemTileSource, colors: MapColors) {
+    HillshadeLayer(id = "hillshade-dem", source = source) {
+        maxZoom = 16f
+        method = const(HillshadeMethod.Igor)
+        exaggeration = fadeOutAtZoom(12f, range = 4f, startOpacity = 0.35f)
+        highlightColor = const(colors.hillshadeLight.copy(alpha = 0.55f))
+        shadowColor = const(colors.hillshadeShadow.copy(alpha = 0.35f))
     }
 }
 

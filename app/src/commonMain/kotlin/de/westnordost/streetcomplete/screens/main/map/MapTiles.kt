@@ -8,4 +8,8 @@ object MapTiles {
     const val MAX_ZOOM = 16
     const val URL_TEMPLATE =
         "https://tile.jawg.io/streets-v2+hillshade-v1/{z}/{x}/{y}.pbf?access-token=$ACCESS_TOKEN"
+
+    const val TERRAIN_MAX_ZOOM = 15
+    const val TERRAIN_URL_TEMPLATE =
+        "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
 }
