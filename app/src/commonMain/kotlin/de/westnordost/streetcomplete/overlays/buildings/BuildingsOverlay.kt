@@ -6,17 +6,20 @@ import de.westnordost.streetcomplete.data.osm.geometry.ElementGeometry
 import de.westnordost.streetcomplete.data.osm.mapdata.Element
 import de.westnordost.streetcomplete.data.osm.mapdata.MapDataWithGeometry
 import de.westnordost.streetcomplete.data.osm.mapdata.filter
+import de.westnordost.streetcomplete.data.osm.mapdata.key
 import de.westnordost.streetcomplete.data.overlays.Overlay
 import de.westnordost.streetcomplete.data.overlays.OverlayAction
 import de.westnordost.streetcomplete.data.overlays.OverlayColor
 import de.westnordost.streetcomplete.data.overlays.OverlayStyle
 import de.westnordost.streetcomplete.data.user.achievements.EditTypeAchievement.BUILDING
+import de.westnordost.streetcomplete.osm.building.BuildingPart
 import de.westnordost.streetcomplete.osm.building.BuildingStatus
 import de.westnordost.streetcomplete.osm.building.BuildingType
 import de.westnordost.streetcomplete.osm.building.BuildingType.*
 import de.westnordost.streetcomplete.osm.building.BuildingLifecycle.*
 import de.westnordost.streetcomplete.osm.building.OTHER_KEYS_POTENTIALLY_DESCRIBING_BUILDING_TYPE
 import de.westnordost.streetcomplete.osm.building.createBuildingTypeAndStatus
+import de.westnordost.streetcomplete.osm.building.findBuildingParts
 import de.westnordost.streetcomplete.osm.building.icon
 import de.westnordost.streetcomplete.osm.estimateBuildingHeight
 import de.westnordost.streetcomplete.osm.estimateMinBuildingHeight
@@ -33,33 +36,38 @@ class BuildingsOverlay : Overlay {
     override val wikiLink = "Key:building"
     override val achievements = listOf(BUILDING)
     override val hidesQuestTypes = setOf(AddBuildingType::class.simpleName!!)
+    override val usesSurroundingMapData = true
 
-    override fun getStyledElements(mapData: MapDataWithGeometry) = mapData.filter(
-        """
-            ways, relations with
-              (
-                building and building !~ no|entrance
-                or historic ~ monument|ship|wreck
-                or man_made ~ ${listOf(
-                  "antenna",
-                  "chimney",
-                  "cooling_tower",
-                  "communications_tower",
-                  "gasometer",
-                  "lighthouse",
-                  "obelisk",
-                  "silo",
-                  "storage_tank",
-                  "stupa",
-                  "telescope",
-                  "tower",
-                  "watermill",
-                  "water_tower",
-                  "windmill",
-                ).joinToString("|")}
-              )
-        """)
-        .map { element ->
+    override fun getStyledElements(mapData: MapDataWithGeometry): Sequence<Pair<Element, OverlayStyle>> {
+        val buildings = mapData.filter(
+            """
+                ways, relations with
+                  building and building !~ no|entrance
+                  or (
+                    historic ~ monument|ship|wreck
+                    or man_made ~ ${listOf(
+                      "antenna",
+                      "chimney",
+                      "cooling_tower",
+                      "communications_tower",
+                      "gasometer",
+                      "lighthouse",
+                      "obelisk",
+                      "silo",
+                      "storage_tank",
+                      "stupa",
+                      "telescope",
+                      "tower",
+                      "watermill",
+                      "water_tower",
+                      "windmill",
+                    ).joinToString("|")}
+                  ) and (!building:part or building:part = no)
+            """).toList()
+
+        val partsByBuilding = mapData.findBuildingParts(buildings)
+
+        return buildings.asSequence().map { element ->
             val buildingAndStatus = createBuildingTypeAndStatus(element.tags)
             val building = buildingAndStatus.type
             val status = buildingAndStatus.status
@@ -74,6 +82,11 @@ class BuildingsOverlay : Overlay {
             val roofShape = if (height != null) element.tags["roof:shape"]?.takeIf { it != "flat" } else null
             val roofHeight = if (roofShape != null) estimateRoofHeight(element.tags) else null
             val roofDirection = if (roofShape != null) parseRoofDirection(element.tags) else null
+
+            val parts = partsByBuilding[element.key]
+                ?.mapNotNull { it.toPolygonPart(height, minHeight) }
+                .orEmpty()
+
             // optional outline color should be the building's original use (reflecting the facade
             // of the building)
             val outlineColor = if (status != null) building?.color else null
@@ -87,8 +100,10 @@ class BuildingsOverlay : Overlay {
                 roofShape = roofShape,
                 roofHeight = roofHeight,
                 roofDirection = roofDirection,
+                parts = parts,
             )
         }
+    }
 
     @Composable
     override fun Form(
@@ -147,4 +162,21 @@ class BuildingsOverlay : Overlay {
 
     private fun isBuildingTypeMissing(tags: Map<String, String>): Boolean =
         !OTHER_KEYS_POTENTIALLY_DESCRIBING_BUILDING_TYPE.any { it in tags }
+}
+
+private fun BuildingPart.toPolygonPart(
+    fallbackHeight: Float?,
+    fallbackMinHeight: Float?,
+): OverlayStyle.PolygonPart? {
+    val height = estimateBuildingHeight(element.tags) ?: fallbackHeight ?: return null
+    if (height <= 0f) return null
+    val roofShape = element.tags["roof:shape"]?.takeIf { it != "flat" }
+    return OverlayStyle.PolygonPart(
+        geometry = geometry,
+        height = height,
+        minHeight = estimateMinBuildingHeight(element.tags) ?: fallbackMinHeight,
+        roofShape = roofShape,
+        roofHeight = if (roofShape != null) estimateRoofHeight(element.tags) else null,
+        roofDirection = if (roofShape != null) parseRoofDirection(element.tags) else null,
+    )
 }

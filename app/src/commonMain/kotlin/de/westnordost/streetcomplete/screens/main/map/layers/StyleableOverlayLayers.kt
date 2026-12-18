@@ -125,7 +125,7 @@ fun StyleableOverlayLayers(
     }
     FillLayer(id = "overlay-fills", source = source) {
         minZoom = MIN_ZOOM
-        filter = feature.isArea()
+        filter = all(feature.isArea(), !feature.has("part"))
         this.opacity = opacity
         this.color = color
         interactions { onClick(secondTapGestures = true) { onClickFeature(it, onClickElement) } }
@@ -159,7 +159,7 @@ fun StyleableOverlayLayers(
     }
     LineLayer(id = "overlay-fills-outline", source = source) {
         minZoom = MIN_ZOOM
-        filter = feature.isArea()
+        filter = all(feature.isArea(), !feature.has("part"))
         this.opacity = opacity
         this.color = outlineColor
         this.width = casingWidth

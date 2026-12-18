@@ -23,6 +23,10 @@ interface Overlay : ElementEditType {
     /** Whether the form can be opened with a null element (=new element) */
     val isCreateNodeEnabled: Boolean get() = false
 
+    /** Whether [getStyledElements] depends on surrounding elements (such as `building:part`s)
+     *  and must be recomputed over the viewport when elements are edited. */
+    val usesSurroundingMapData: Boolean get() = false
+
     /** return pairs of element to style for all elements in the map data that should be displayed */
     fun getStyledElements(mapData: MapDataWithGeometry): Sequence<Pair<Element, OverlayStyle>>
 

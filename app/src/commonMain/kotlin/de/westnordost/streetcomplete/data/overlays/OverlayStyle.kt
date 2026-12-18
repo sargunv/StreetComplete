@@ -1,6 +1,7 @@
 package de.westnordost.streetcomplete.data.overlays
 
 import androidx.compose.ui.graphics.Color
+import de.westnordost.streetcomplete.data.osm.geometry.ElementPolygonsGeometry
 import org.jetbrains.compose.resources.DrawableResource
 
 sealed interface OverlayStyle {
@@ -41,10 +42,22 @@ sealed interface OverlayStyle {
         val roofShape: String? = null,
         val roofHeight: Float? = null,
         val roofDirection: Float? = null,
+        /** optional 3D sub-parts (e.g. OSM `building:part`s) to extrude instead of the outer
+         *  polygon; the outer polygon remains the clickable 2D footprint. */
+        val parts: List<PolygonPart> = emptyList(),
         /** polygon outline color */
         val outline: Color? = null,
         override val disabled: Boolean = false,
     ) : OverlayStyle
+
+    data class PolygonPart(
+        val geometry: ElementPolygonsGeometry,
+        val height: Float,
+        val minHeight: Float? = null,
+        val roofShape: String? = null,
+        val roofHeight: Float? = null,
+        val roofDirection: Float? = null,
+    )
 
     data class Point(
         /** icon resource to show on the point. It shall be drawn with
