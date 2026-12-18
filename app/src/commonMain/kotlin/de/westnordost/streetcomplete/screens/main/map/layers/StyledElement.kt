@@ -49,20 +49,43 @@ fun StyledElement.toGeoJsonFeatures(): List<Feature<Geometry, JsonObject>> {
                 p["opacity"] = JsonPrimitive(0f)
             }
 
-            if (style.height != null && style.color.alpha != 0f) {
-                p["height"] = JsonPrimitive(style.height)
-                if (style.minHeight != null) {
-                    p["min-height"] = JsonPrimitive(style.minHeight.coerceAtMost(style.height))
+            val partFeatures = if (style.parts.isNotEmpty() && style.color.alpha != 0f) {
+                style.parts.map { part ->
+                    val pp = createProperties(element.key, style.disabled)
+                    pp["part"] = JsonPrimitive(true)
+                    pp["color"] = JsonPrimitive(style.color.toRgbaString())
+                    pp["height"] = JsonPrimitive(part.height)
+                    if (part.minHeight != null) {
+                        pp["min-height"] = JsonPrimitive(part.minHeight.coerceAtMost(part.height))
+                    }
+                    if (part.roofShape != null) {
+                        pp["roof-shape"] = JsonPrimitive(part.roofShape)
+                    }
+                    if (part.roofHeight != null) {
+                        pp["roof-height"] = JsonPrimitive(part.roofHeight)
+                    }
+                    if (part.roofDirection != null) {
+                        pp["roof-direction"] = JsonPrimitive(part.roofDirection)
+                    }
+                    Feature(part.geometry.toGeometry(), JsonObject(pp))
                 }
-                if (style.roofShape != null) {
-                    p["roof-shape"] = JsonPrimitive(style.roofShape)
+            } else {
+                if (style.height != null && style.color.alpha != 0f) {
+                    p["height"] = JsonPrimitive(style.height)
+                    if (style.minHeight != null) {
+                        p["min-height"] = JsonPrimitive(style.minHeight.coerceAtMost(style.height))
+                    }
+                    if (style.roofShape != null) {
+                        p["roof-shape"] = JsonPrimitive(style.roofShape)
+                    }
+                    if (style.roofHeight != null) {
+                        p["roof-height"] = JsonPrimitive(style.roofHeight)
+                    }
+                    if (style.roofDirection != null) {
+                        p["roof-direction"] = JsonPrimitive(style.roofDirection)
+                    }
                 }
-                if (style.roofHeight != null) {
-                    p["roof-height"] = JsonPrimitive(style.roofHeight)
-                }
-                if (style.roofDirection != null) {
-                    p["roof-direction"] = JsonPrimitive(style.roofDirection)
-                }
+                emptyList()
             }
 
             val f = Feature(geometry.toGeometry(), JsonObject(p))
@@ -79,7 +102,7 @@ fun StyledElement.toGeoJsonFeatures(): List<Feature<Geometry, JsonObject>> {
                 null
             }
 
-            listOfNotNull(f, point)
+            listOfNotNull(f, point) + partFeatures
         }
         is OverlayStyle.Polyline -> {
             val line = geometry.toGeometry()

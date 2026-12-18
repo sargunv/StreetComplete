@@ -70,13 +70,23 @@ class StyleableOverlaySource(
                     is Event.Updated -> {
                         val selected = overlay
                         if (selected != null) {
-                            event.deleted.forEach { elementsByKey.remove(it) }
-                            event.updated.forEach { elementsByKey.remove(it.key) }
+                            if (selected.usesSurroundingMapData) {
+                                elementsByKey.clear()
+                                val mapData = withContext(Dispatchers.IO) {
+                                    mapDataWithEditsSource.getMapDataWithGeometry(bbox)
+                                }
+                                mapData.toStyledElements(selected).forEach {
+                                    elementsByKey[it.element.key] = it
+                                }
+                            } else {
+                                event.deleted.forEach { elementsByKey.remove(it) }
+                                event.updated.forEach { elementsByKey.remove(it.key) }
 
-                            val styledElements = event.updated.toStyledElements(selected)
-                            for (styledElement in styledElements) {
-                                if (bbox.intersect(styledElement.geometry.bounds)) {
-                                    elementsByKey[styledElement.element.key] = styledElement
+                                val styledElements = event.updated.toStyledElements(selected)
+                                for (styledElement in styledElements) {
+                                    if (bbox.intersect(styledElement.geometry.bounds)) {
+                                        elementsByKey[styledElement.element.key] = styledElement
+                                    }
                                 }
                             }
                         }
